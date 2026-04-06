@@ -10,17 +10,27 @@ import java.util.Map;
 
 import static core.QueueValidator.hasValidSchema;
 
-class QueueRegistry {
+public class QueueRegistry {
 
     private static final Logger LOG = LoggerFactory.getLogger(QueueRegistry.class);
     private static final int MAX_WORKER_THREADS = 100;
     private final Map<String, QueueIdentifier> queueNameToIdentifier;
     private final QueueRepository queueRepository;
 
-    QueueRegistry(QueueRepository queueRepository) {
+    public QueueRegistry(QueueRepository queueRepository) {
         this.queueRepository = queueRepository;
         this.queueNameToIdentifier = new HashMap<>();
     }
+
+    boolean containsQueue(QueueIdentifier identifier) {
+        return queueNameToIdentifier.containsValue(identifier)
+                || queueNameToIdentifier.values().stream()
+                        .anyMatch(registeredIdentifier ->
+                                registeredIdentifier.queueName().equals(identifier.queueName()) ||
+                                registeredIdentifier.queueIdentifier().equals(identifier.queueIdentifier()));
+    }
+
+    // TODO: refactor exceptions
 
     void register(QueueIdentifier queueIdentifier) {
         String queueName = queueIdentifier.queueName();

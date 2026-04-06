@@ -17,15 +17,13 @@ import java.util.UUID;
 abstract class QueueIntegrationTestBase {
 
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
-            .withDatabaseName("queue_test")
-            .withUsername("test")
-            .withPassword("test");
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
     private static HikariDataSource dataSource;
 
     protected Jdbi jdbi;
     protected QueueRepository queueRepository;
+    protected QueueMaker queueMaker;
     protected static final String QUEUE = "test_queue";
 
     @BeforeAll
@@ -48,7 +46,8 @@ abstract class QueueIntegrationTestBase {
     void setUpDatabase() {
         jdbi = Jdbi.create(dataSource);
 
-        queueRepository = new QueueRepository(jdbi);
+        queueRepository = new QueueRepositoryImpl(jdbi);
+        queueMaker = new QueueMaker(queueRepository);
 
         jdbi.useHandle(handle -> {
             handle.execute("DROP TABLE IF EXISTS queue.test_queue");
@@ -99,7 +98,7 @@ abstract class QueueIntegrationTestBase {
     }
 
     protected static class TestUid extends Uid {
-        public TestUid(java.util.UUID value) {
+        public TestUid(UUID value) {
             super(value);
         }
 

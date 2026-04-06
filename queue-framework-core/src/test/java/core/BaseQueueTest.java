@@ -14,7 +14,7 @@ public class BaseQueueTest extends QueueIntegrationTestBase {
         TestUid testUid = new TestUid();
         insertIntoForeignTable(testUid);
 
-        new TestQueue(queueRepository).enqueueItem(testUid);
+        queueMaker.make(TestQueue.class).enqueueItem(testUid);
         Optional<TestUid> nextItemInQueue = queueRepository.getNextItemInQueue(QUEUE, TestUid.class);
         assertThat(nextItemInQueue).hasValue(testUid);
     }
@@ -23,7 +23,7 @@ public class BaseQueueTest extends QueueIntegrationTestBase {
     void throwsQueueExceptionIfClassDoesNotHaveQueueIdentifier() {
         TestUid testUid = new TestUid();
         insertIntoForeignTable(testUid);
-        assertThatThrownBy(() -> new QueueWithoutQueueIdentifier(queueRepository).enqueueItem(testUid))
+        assertThatThrownBy(() -> queueMaker.make(QueueWithoutQueueIdentifier.class).enqueueItem(testUid))
                 .isInstanceOf(QueueFrameworkException.class)
                 .hasMessage("Queue QueueWithoutQueueIdentifier does not have the QueueIdentifier annotation");
     }
@@ -31,18 +31,14 @@ public class BaseQueueTest extends QueueIntegrationTestBase {
     @Test
     void willNotEnqueueUidNotPresentInForeignTable() {
         TestUid testUid = new TestUid();
-        assertThatThrownBy(() -> new TestQueue(queueRepository).enqueueItem(testUid))
+        assertThatThrownBy(() -> queueMaker.make(TestQueue.class).enqueueItem(testUid))
                 .isInstanceOf(QueueFrameworkException.class)
                 .hasMessage("Uid %s does not exist in foreign table".formatted(testUid));
     }
 
     @QueueIdentifier(queueName = "test_queue", queueIdentifier = "test", executor = TestQueue.StubExecutor.class)
-    static class TestQueue extends BaseQueue {
-        protected TestQueue(QueueRepository queueRepository) {
-            super(queueRepository);
-        }
-
-        static class StubExecutor implements BaseQueue.QueueExecutor.QueueTyped<TestUid> {
+    interface TestQueue extends BaseQueue {
+        class StubExecutor implements BaseQueue.QueueExecutor.QueueTyped<TestUid> {
             @Override
             public void deque(TestUid id) {}
 
@@ -53,9 +49,5 @@ public class BaseQueueTest extends QueueIntegrationTestBase {
         }
     }
 
-    static class QueueWithoutQueueIdentifier extends BaseQueue {
-        protected QueueWithoutQueueIdentifier(QueueRepository queueRepository) {
-            super(queueRepository);
-        }
-    }
+    interface QueueWithoutQueueIdentifier extends BaseQueue { }
 }

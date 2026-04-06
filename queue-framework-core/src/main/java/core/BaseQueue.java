@@ -2,27 +2,13 @@ package core;
 
 import core.uid.Uid;
 
-import static core.QueueValidator.getQueueIdentifier;
+public interface BaseQueue {
 
-public abstract class BaseQueue {
+    default <T extends Uid> void enqueueItem(T itemUid) {}
 
-    private final QueueRepository queueRepository;
-
-    protected BaseQueue(QueueRepository queueRepository) {
-        this.queueRepository = queueRepository;
-    }
-
-    public <T extends Uid> void enqueueItem(T itemUid) {
-        QueueIdentifier identifier = getQueueIdentifier(this.getClass());
-        queueRepository.insertQueuedItem(identifier.queueName(), itemUid);
-    }
-
-    public sealed interface QueueExecutor<T extends Uid> permits QueueExecutor.QueueTyped {
+    sealed interface QueueExecutor<T extends Uid> permits QueueExecutor.QueueTyped {
         void deque(T itemUid);
-
         Class<T> itemType();
-
-        non-sealed interface QueueTyped<T extends Uid> extends QueueExecutor<T> {
-        }
+        non-sealed interface QueueTyped<T extends Uid> extends QueueExecutor<T> {}
     }
 }

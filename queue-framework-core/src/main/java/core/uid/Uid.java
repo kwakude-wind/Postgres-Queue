@@ -46,7 +46,11 @@ public class Uid implements Argument {
             return childClass.getDeclaredConstructor(UUID.class).newInstance(this.getValue());
         } catch (NoSuchMethodException e) {
             throw new IllegalArgumentException(
-                    "%s must have a constructor taking UUID".formatted(childClass.getName()));
+            """
+            %s must have a constructor taking UUID.
+            Fix: add %s(UUID value) to %s
+            """
+            .formatted(childClass.getName(), childClass.getName(), childClass.getName()));
         } catch (Exception e) {
             throw new RuntimeException(
                     "Failed to convert %s to %s".formatted(Uid.class.getName(), childClass.getName()), e);
